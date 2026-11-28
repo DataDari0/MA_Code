@@ -1,3 +1,10 @@
-torch
-torchvision
-matplotlib
+# Python >= 3.10 (getestet mit 3.12)
+#
+# Fuer GPU-Support torch/torchvision zuerst mit passender CUDA-Version installieren, z.B.:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu132
+# Danach: pip install -r requirements.txt
+
+torch>=2.15
+torchvision>=0.29
+numpy>=2.5
+matplotlib>=3.11
