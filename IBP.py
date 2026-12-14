@@ -33,20 +33,44 @@ def intervalify(pixel_value, eps):
     lower = (pixel_value - eps).clamp(0, 1)
     upper = (pixel_value + eps).clamp(0, 1)
     return lower, upper
-
-def verify(data_loader, model, eps):
+    
+def IBP_verify(data_loader, model, eps):
     switch = []
     with torch.no_grad():
         for images, labels in data_loader:
             images, labels = images.to(DEVICE), labels.to(DEVICE)
             lower, upper = intervalify(images,eps)
             lower, upper = bound_propagation(model,lower, upper)
-            correct_class= model(images).argmax(dim=1)
-            for image_index in range(len(correct_class)):
-                class_prob =[]
+            for image_index in range(len(labels)):
+                class_prob = []
                 for class_index in range(lower.shape[1]):
-                    if(class_index != correct_class[image_index]):
-                        class_prob.append(lower[image_index,correct_class[image_index]]-upper[image_index, class_index])
+                    if(class_index != labels[image_index]):
+                        class_prob.append(lower[image_index,labels[image_index]]-upper[image_index, class_index])
                 switch.append(min(class_prob))
     
     return switch
+
+
+def verfication_index(verified):
+    counter = 0
+    verified_images_index,unverified_images_index =[],[]
+    for i in verified:
+        if i >= 0:
+            verified_images_index.append(counter)
+        else:
+            unverified_images_index.append(counter)
+        counter = counter + 1
+    print("verification rate: ", len(verified_images_index)/(len(verified_images_index)+len(unverified_images_index))) #% berechnet von verifiziert zu nicht verifizierten bildern
+    return verified_images_index, unverified_images_index
+
+
+def check_verification(loader,model):
+    wrong_images,wrong_labels =[],[]
+    with torch.no_grad():
+        for images, labels in loader:
+            pred = model(images).argmax(1)
+            wrong_images.append(images[pred !=labels])
+            wrong_labels.append(labels[pred != labels])
+
+    num_wrong = sum(t.shape[0] for t in wrong_images)
+    return num_wrong
